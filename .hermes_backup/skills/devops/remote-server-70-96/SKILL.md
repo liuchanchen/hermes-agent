@@ -96,4 +96,8 @@ ssh oem96 'nvidia-smi --query-compute-apps=pid,process_name,used_memory --format
 
 **2026-11-27 复测**: change 由 wanglei 从 pts/1（10.10.0.61）登出触发，仅剩 `qs :0` 本地控制台会话。compute-apps count=0，8 卡 14 MiB / 0%，12s 二次采样完全不变 → 判空闲，已通知用户。
 
+**2026-11-30 复测（当日两次）**: ①change 由 lixinwei 从 10.10.59.160 登录 pts/1 触发；②16:52 又见 lixinwei 从 **10.10.1.234** 登录 pts/3（新来源 IP，与既有 pts/1 并存）触发。两次均 compute-apps count=0 → 8 卡 14 MiB / 0%，12s 二次采样 count2=0 且显存/利用率完全不变 → 判空闲。规律：lixinwei 的 SSH/VS Code 会话从不占卡，who 行变化（含同一用户新来源 IP 新开 pts）一律需 compute-apps + 二次采样复核。
+
+**去重原则 (2026-11-30 18:26 第三次告警)**: 16:54 已通知「空闲」后，18:26 的 change 仅来自 lixinwei pts/1 登出；复测 count=0、8×14 MiB/0%、12s 完全不变 → 状态未变，按 [SILENT] 抑制重复推送。规则：上一轮已就同一空闲状态通知用户且本次 GPU 采样无变化时，who 行减少（登出）不构成新信息，不再重复通知；只有 GPU 状态变化（登入后上载、开始加载）才重新告警。
+
 **注意**: 以 domain `liujian` 登录时 `docker ps` 报 `permission denied ... docker.sock`（不在 docker 组），此时以 compute-apps=0 + 8×14 MiB/0% 为准即可（无 compute 进程即无 GPU 容器负载）；需要容器清单时用 `jianliu`/`!QAZ2wsx` — 本机无 sshpass，用 SSH_ASKPASS 脚本 + `setsid -w ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no jianliu@10.10.68.96 'docker ps ...'`（2026-11-13 验证可用，空输出=无容器）。二次采样间隔 10s 显存不变可排除加载中。**探针快照会早于启动数秒 (2026-11-13)**: cron 探针报 8×17 MiB 的同时, 容器内 vLLM DP3/EP3 worker (root, docker 60dc4a33…, `VLLM::Worker_DP3_EP3`) 已开始加载, 10s 后 8 卡齐涨到 53 GiB —— 绝不能凭单次探针行判空闲, 必须重跑 compute-apps + 10s 二次采样。`who` 里有 xiaqing / wanglei 等登录用户不代表在用卡；qs 常驻一个 CPU-only `python server.py --host 0.0.0.0 --port 8199`（0.2% CPU，无显存），不构成 GPU 占用。
