@@ -115,6 +115,24 @@ python3 ~/.hermes/scripts/script_watchdog.py --fix
 `--fix` refuses ("持有者不是目标脚本本身，拒绝自动处理") when the lock is held by
 something else — do not force it; read the `hint` line and decide manually.
 
+### ⚠️ 并发撞锁会把「正在恢复」误报成「全部正常」（2026-12-01 实测，已修）
+
+user crontab 每 10 分钟跑 `script_watchdog.py --notify --fix`，与 08:00/18:00 的采集
+`script_watchdog.py --json` 撞同一把 `~/.hermes/scripts/.script-watchdog.lock`。旧 watchdog
+在锁被占时打印 `[SCRIPT-WATCHDOG] another watchdog instance is running, skip` 后 **exit 0**，
+collector 的 `json.loads()` 抛 `JSONDecodeError: Expecting value: line 1 column 2`（首字符 `[`
+被当成数组），`watchdog_findings` 保持 `[]` → 输出 `[HOST-SCRIPTS-OK] ... STALE-SCRIPTS: 0`。
+2026-12-01 18:00 就是这样：`sort_jira.py` 实际卡死（PID 872534）、watchdog 正在恢复，
+健康检查上下文却写着「全部正常」。**看到 `[WATCHDOG-ERROR] JSONDecodeError` 时，
+`STALE-SCRIPTS: 0` 不可信，必须手动 `script_watchdog.py --json` 复核。**
+
+已修（两处，均已验证）：
+- `script_watchdog.py`：`--json` 撞锁时最多等 60s 拿锁后再快照（等 `--fix` 跑完）；仍拿不到则 exit 3 + stderr，不再打印非 JSON 的 skip 行。非 JSON 模式保持原 skip 行为。
+- `cron_health_collector.py`：解析失败 → `[HOST-SCRIPTS-UNKNOWN]` + `STALE-SCRIPTS: unknown`，绝不回落成「正常」；并额外读 `~/.hermes/logs/script_watchdog_alerts.log`，把近 3 小时的 `已自动恢复` 记录打成 `[HOST-SCRIPT-RECOVERED] <时间> — <行>`（`--json` 只看当下，恢复完成的脚本会从 findings 消失，否则「刚被救回」这件事会被静默吞掉）。
+
+报告判读：`[HOST-SCRIPT-RECOVERED]` + `STALE-SCRIPTS: 0` = 已恢复且当前健康，但仍要单列
+「今日第 N 次复发」——`sort_jira.py` 的 flock 卡死是复发问题（11-14/15/16/17、12-01 均有记录）。
+
 ### ENOSPC 也会伪装成「锁死」（2026-11-19 实测）
 
 `[STALE-SCRIPT]` 的 hint 默认写「flock 被卡死进程长期持有」，但**先看 `last_log_line`**：
