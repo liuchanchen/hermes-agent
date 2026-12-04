@@ -1,5 +1,5 @@
 {
-  "backup_timestamp": "2026-12-03T09:03:25.903376",
+  "backup_timestamp": "2026-12-04T09:02:47.434824",
   "source_hermes": "/home/jianliu/.hermes",
   "backup_target": "/home/jianliu/work/hermes-agent/.hermes_backup",
   "includes": [
@@ -25,7 +25,7 @@
       },
       {
         "name": "state.db.gz",
-        "size_bytes": 264994845
+        "size_bytes": 266769555
       },
       {
         "name": "verification_evidence.db",
