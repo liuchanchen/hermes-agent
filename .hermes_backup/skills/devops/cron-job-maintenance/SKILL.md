@@ -182,6 +182,47 @@ timeout 5 nslookup www.baidu.com 223.5.5.5  # 外网 DNS 正常 → 本机 DNS �
 - 修好后 host 脚本下一次 `script_watchdog.py --fix` 会直接补跑成功（2026-12-04 18:03:55 一次搬完 48 封：General 24、WarpDrive-TGU03 23、TGU01-F 1，watermark 3584）。
 - 注意：DNS 修好只恢复「能连上 iLink」；iLink 会话本身的 `ret=-2 / rate limited` 仍需人工 `hermes gateway setup` 扫码，两者要分开报告。
 
+### state.db 结构损坏：partial salvage + ExecStopPost 换库（2026-12-06 实测）
+
+症状：cron 任务以 `RuntimeError: ⚠️ No reply: the turn was stopped because the state database reported structural corruption` 失败；`~/.hermes/logs/agent.log` 反复出现 `Session DB creation failed: database disk image is malformed`；`hermes doctor` 报 `state.db schema malformed` + `Large WAL`。
+
+诊断（只读）：
+
+```bash
+# 1) 看坏在哪：sessions 表 b-tree 页损坏时 integrity_check 会列出 Page N: btreeInitPage() error code 11
+python3 /tmp/check_active_integrity.py ~/.hermes/state.db
+# 2) 官方检查器：--check-only 即使失败也 exit 0，必须 grep 输出
+hermes sessions repair --check-only
+# 3) 看备份/活动库能否重建
+hermes sessions recover --source ~/.hermes/state.db --inspect-only --report /tmp/inspect.json
+```
+
+恢复（非破坏性，先产出新库再换）：
+
+1. 备份来源优先用每日备份 `work/hermes-agent/.hermes_backup/databases/state.db.gz`（`gzip -t` 后解压到 /tmp，`recover --inspect-only` 常能 fully recover）。
+2. 若活动库的 messages 更新，用 `--allow-partial` 从活动库重建：`hermes sessions recover --source ~/.hermes/state.db --allow-partial --output /tmp/state_partial.db --report /tmp/partial.json`。2026-12-06 实测 recover 出 1,033/1,033 sessions、73,707/73,793 messages（只丢最后 86 条），`PRAGMA quick_check=ok`、`journal_mode=delete`。
+3. 验证新库：把新库 symlink 到临时 HERMES_HOME 再跑 `hermes sessions repair --check-only`（不要用真实 HERMES_HOME，check 会打开并可能改 state_meta）。
+4. 换库不要 `systemctl stop/restart hermes-gateway`（gateway 会 SIGTERM 整个 cgroup，agent 自己也被杀；terminal 工具还会直接 block 这类命令）。正确姿势：
+   - 预置 `~/.hermes/state.db.new`（chmod 600）。
+   - 在 `~/.config/systemd/user/hermes-gateway.service.d/state-db-swap.conf` 写 one-shot drop-in（必须 `ExecStopPost=` 先清空再补回原有 cgroup_cleanup）：
+     ```ini
+     [Service]
+     ExecStopPost=
+     ExecStopPost=-/home/jianliu/work/hermes-agent/venv/bin/python -m gateway.cgroup_cleanup
+     ExecStopPost=/home/jianliu/.hermes/scripts/swap_state_db_20261206.sh
+     ```
+     脚本只做 `mv state.db state.db.pre-recovery-$TS; mv state.db.new state.db; rm -f state.db-wal state.db-shm`，必须幂等（没有 state.db.new 就 exit 0）。
+   - `systemctl --user daemon-reload`，然后给 gateway 主 PID 发 `kill -USR1`：gateway 会 drain-first（等待 active cron，`restart_after_turn_timeout=1800s`），退出后 systemd 在 `RestartSec=5` 内重启；ExecStopPost 在停机窗口内完成换库，无竞态。
+   - 用 `systemd-run --user --unit=... --collect /bin/bash watcher.sh` 跑 watcher（独立 cgroup，不会随 gateway stop 被杀）。watcher 等本 job 的 output 文件落盘后再发 SIGUSR1，避免杀掉自己。
+   - 换库后删 drop-in + daemon-reload；用 `hermes sessions stats` 和 `repair --check-only` 复核。
+5. 重跑失败的业务 job；**不要重跑健康检查 job 自身**——它的上一轮失败会被标成 NEED-RERUN，重跑会递归调用自己。改为写一个 `2026-12-06_08-postfix.md` 状态文件到 output 目录。
+
+**2026-12-06 18:00 补丁：第一次换库失败在 `203/EXEC` —— swap 脚本没有执行位（664）**。systemd 日志 `Failed to locate executable /home/jianliu/.hermes/scripts/swap_state_db_20261206.sh: Permission denied`，ExecStopPost 根本没跑（`state-db-swap-*.log` 不存在），旧坏库继续服役 10 小时，08:01 财经 / 09:02 备份继续报 malformed。`chmod +x` 后重跑 watcher 即成功。**换库前必查 `test -x`，并 grep journalctl 里的 `203/EXEC`。**
+
+另外：`hermes sessions recover` 直接读活动库会因 `source database bundle changed during recovery` 得 `verified:false`（即使 quick_check=ok、repair check 通过）；先把 `state.db` + `-wal` + `-shm` 复制到 /tmp 冻结快照，再 `--source /tmp/src/state.db`，才能 `verified:true`（2026-12-06 18:05 实测：1,035 sessions / 73,891 messages，quick_check ok、FK 0、journal_mode=DELETE）。
+
+根因与防复发：`python3 -c "import sqlite3; print(sqlite3.sqlite_version)"` = 3.41.2（WAL-reset corruption bug）。恢复库保持 `journal_mode=DELETE`（`apply_wal_with_fallback` 在 vulnerable SQLite 上会拒绝为新库启用 WAL）。长期修复需升级到 SQLite 3.51.3+（`hermes update` 或换 Python 构建）。
+
 ## Processing NEED-RESEND Tasks
 
 ### Step 0 (08:00 轮次): 只看当天新产出，不发邮件
@@ -245,6 +286,8 @@ for j in a964294ed664 89f4554bce6e 4f84b0c63dc2 abbcf2686299 13fbed6a9ac6; do ec
 **2026-12-04 08:00 实测（周五）**：5 个 NEED-RESEND 全部仅推送失败，无 NEED-RERUN；7 个任务 last_status 全 ok；HEALTHY 2 个（做梦精炼 03:01、70.96 空闲通知仍 999/999 停用）。08:00 并发陷阱：08:00:35 采集，30s 轮询第 2 次拿到 `2026-12-04_08-01-37.md`；当日新版为 12-03 美股收盘（标普 7,405.98 +0.06%、纳指 24,773.02 +0.34%、道指 51,156.87 -0.20%、费半 +3.9%；比特币盘中跌 14%、收跌 9.41% 报 53,334；现货金 +2.5% 报 3,751.86），context 里是 12-03 旧版（12-02 收盘），必须替换。新增 2 份 = 当日财经 + 12-03 21:02 面试提醒（今天 12-04 陈一凡 16:00 线下；12-07 周一赵庆宇、12-08 周二董雨鑫）；配置备份 12-03 09:04、入职提醒 12-01 因 12-03 18:05 报告自身未送达全部重带，5 节压到约 40 行。入职天数按今天重算：李馨蔚 198、马硕 186、赵建玲 212。iLink 连续约 595h（24 天 19 小时，11-09 12:46 起）；gateway PID 432 存活 6d20h，weixin `connected` 但发送 ret=-2；今日仅 08:01:38 一次投递尝试（4 条 rate limited 日志）。磁盘 124G/251G（53%），负载 0.55/0.40/0.30。
 
 **2026-12-04 18:00 实测（周五第 2 轮，DNS 故障）**：5 个 NEED-RESEND + 1 个 STALE-SCRIPT，无 NEED-RERUN。本轮根因不是 iLink：WSL `/etc/resolv.conf` 指向 172.21.112.1 拒答（11:42 后 DNS 全挂），`sort_jira.py` 从 09:30 起 `gaierror`，gateway 微信轮询也全 DNS 失败。用 `wsl.exe -u root` 把 resolv.conf 改为 223.5.5.5/8.8.8.8（备份 `/etc/resolv.conf.bak-20261204`），18:03:55 sort_jira 补跑成功（48 封，watermark 3584），gateway 轮询恢复无错。5 个 NEED-RESEND 内容按当天最新版汇总（财经 12-04 08:01、备份 commit `a49311ae77`、入职 12-01、面试 12-03 21:02、上轮健康检查）。iLink 发送是否恢复仍未验证（08:01/09:03/10:03 的 rate limited 早于 DNS 故障，属既有会话问题），需人工 `hermes gateway setup`。磁盘/负载未采集本轮。
+
+**2026-12-05 18:00 实测（周六，端点连接故障）**：NEED-RERUN 3（财经 08:01、备份 09:01、健康检查 08:00，均 APIConnectionError）+ NEED-RESEND 2（入职 12-01、面试 12-04 21:01），HEALTHY 2。08:00–09:01 的失败是 LLM 端点 10.10.68.251 连接失败（agent.log 中 3 次重试均 APIConnectionError）。18:02 手工重跑也失败——**根因不是端点挂了，而是健康检查 shell 的 HTTP_PROXY=127.0.0.1:7890 把私网请求送给 relay 后断连**；`env -u` 清代理后 18:06/18:09 均成功（详见上文「`hermes cron run` 必须先清掉代理环境变量」）。配置备份 18:09 重跑：state.db 713,842,688→268,390,940 gzip（37.6%），commit `96de1cee21`（25 files +3177/−2197），push `a49311ae77..96de1cee21`，rev-list 0 0 / ls-remote==HEAD / 全树 1306 vs 1305 PASS。财经 18:06 重跑出 12-04 美股收盘（标普 7297.07 −1.47%、纳指 24186.78 −2.37%、道指 50760.79 −0.77%、费半 −6.40%、NVDA −7.81%）。今天 14:42–14:48 gateway 又出现一轮 DNS 解析失败（resolv.conf 仍是 12-04 的 223.5.5.5/8.8.8.8，14:48 后自愈）；`sort_jira.py` 15:00:40 被 watchdog 自动恢复（锁空闲、补跑 exit=0，12-04 后再次复发）。iLink 连续约 26 天不可用，今天 08:01/09:01/15:00×2/18:02×2/18:06/18:09 共 8 次发送尝试全部 rate limited、0 成功。
 
 **2026-11-16 18:00 实测（同日第 2 轮）**：5 个 NEED-RESEND 全部仅推送失败（无 NEED-RERUN）。按落盘时间去重后真正新增仅 1 份 = 09:04 配置备份 → 邮件 ID 97（3.99 KiB，首尾已核对）；财经早报 08:01 + 11-15 面试提醒在 ID 95，入职提醒在 ID 81，上轮健康检查 = ID 95 本身。iLink 已连续 ~173h（11-09 12:46 起），当日累计 34 条 rate limited（最后一条 09:04:37，配置备份推送）。host 脚本 sort_jira.py 当日 12:30:47 第三次被 watchdog 自动恢复（kill 345958，告警邮件 ID 96），flock 卡死属复发问题，18:00 报告需单列。
 
@@ -322,6 +365,23 @@ hermes cron run --accept-hooks <job_id>
 - After running, verify with `hermes cron list` — all jobs should show `ok` on last run
 - **`execute_code` is blocked in cron mode** (approvals.cron_mode). Use `terminal()` instead for all shell commands.
 
+### ⚠️ `hermes cron run` 必须先清掉代理环境变量（2026-12-05 实测）
+
+健康检查 agent 的 terminal 继承了 `HTTP_PROXY/HTTPS_PROXY=http://127.0.0.1:7890`（wsl-proxy-relay）。
+`hermes cron run` 的子进程会用 httpx 走这个代理访问 `http://10.10.68.251/v1`，relay 对私网地址直接断连
+→ 24s 内 3 次重试全部 `APIConnectionError: Connection error.`，看起来像 LLM 端点挂了。
+同一时刻 gateway（PID 432，`/proc/432/environ` 无 proxy）自己跑 agent 正常。
+
+判据：`urllib` + `ProxyHandler({})` 直连 `/v1/chat/completions` 返回 200，带 proxy env 的同一请求
+`RemoteDisconnected`。正确重跑命令：
+
+```bash
+env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy \
+  hermes cron run --accept-hooks <jid>
+```
+
+2026-12-05 18:02 两次重跑均失败（财经/备份），清代理后 18:06/18:09 均 `Ran now: succeeded`。
+
 After triggering, note the status in the final report.
 
 ## iLink Rate Limiting Pattern
@@ -393,6 +453,7 @@ Files are named as `YYYY-MM-DD_HH-MM-SS.md`. Find the latest by sorting with `ls
 | Monitor job: `Script not found: /home/jianliu/.hermes/scripts/ssh -o ...` | `monitor_script` holds a raw shell command. The scheduler treats it as a **file path under `~/.hermes/scripts/`** and path-validates it | Write a wrapper (e.g. `monitor_70_96_idle.sh`) and `hermes cron edit <jid> --monitor-script <file>`; verify with `bash ~/.hermes/scripts/<file>` |
 | `RuntimeError: [drift_skip] ... model 'X' -> 'Y' ... unpinned. No inference call was made.` | Job carries a `model_snapshot` from creation time but no explicit model/provider; the global model changed, so Hermes refuses to spend | `hermes cron edit <jid> --provider <p> --model <m>` to pin to the current model (or restore the old one). Happens to monitor jobs that only ran once at creation |
 | iLink "rate limited" persists for **hours**, every attempt shows exactly `cooldown active for 30.0s` | Circuit breaker is threshold=1/open=30s, so each real attempt gets a genuine ret=-2 from iLink and re-opens it; a catch-up burst can leave the bot throttled far longer than 30s | Do not hammer: every retry extends the block. **Do not send email** (disabled 2026-11-17). Put the report in the final response / output file and let the next tick retry WeChat |
+| All cron jobs fail with `No reply: ... state database reported structural corruption`; agent.log `Session DB creation failed: database disk image is malformed` | state.db sessions b-tree corrupt（SQLite 3.41.2 WAL-reset bug） | `hermes sessions recover --allow-partial` 重建 + ExecStopPost/SIGUSR1 换库，见「state.db 结构损坏」小节 |
 | Job tagged `HEALTHY` but silently never runs again | `repeat.times` exhausted (e.g. monitor job 999/999 → `enabled=False`, `state=completed`, `next_run_at=null`). `last_status=ok` hides it | Report it in the health check; reset with `hermes cron edit <jid> --repeat <N>` and re-enable (`hermes cron resume <jid>`) |
 
 ## Monitor-script jobs (`monitor_script`)

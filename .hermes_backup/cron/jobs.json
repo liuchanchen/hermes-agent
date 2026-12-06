@@ -20,15 +20,15 @@
       "schedule_display": "0 8 * * *",
       "repeat": {
         "times": 999,
-        "completed": 74
+        "completed": 76
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-23T23:08:50.970385+08:00",
-      "next_run_at": "2026-12-06T08:00:00+08:00",
-      "last_run_at": "2026-12-05T18:06:19.401876+08:00",
+      "next_run_at": "2026-12-07T08:00:00+08:00",
+      "last_run_at": "2026-12-06T18:14:49.634816+08:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": "delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
@@ -62,25 +62,25 @@
       "schedule_display": "0 9 * * *",
       "repeat": {
         "times": 999,
-        "completed": 68
+        "completed": 70
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-26T17:30:29.608686+08:00",
-      "next_run_at": "2026-12-06T09:00:00+08:00",
-      "last_run_at": "2026-12-05T18:02:34.935211+08:00",
+      "next_run_at": "2026-12-07T09:00:00+08:00",
+      "last_run_at": "2026-12-06T09:02:10.362757+08:00",
       "last_status": "error",
-      "last_error": "RuntimeError: Connection error.",
-      "last_delivery_error": "delivery error: Weixin send failed: Server disconnected (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
+      "last_error": "RuntimeError: ⚠️ No reply: the turn was stopped because the state database reported structural corruption (the transcript would have been lost on restart). Freeing disk space will not help. Recovery options:\n1. Run `hermes doctor --fix`\n2. Salvage with: sqlite3 ~/.hermes/state.db \".recover\" (then replace state.db)\n3. Restore from a backup in ~/.hermes/backups/\nThen send your message again.",
+      "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": null,
       "fire_claim": {
-        "at": "2026-12-05T18:08:28.979555+08:00",
-        "by": "jianliu:481876:eeee977275ef4dcca671c006c3f28334"
+        "at": "2026-12-06T18:16:51.632801+08:00",
+        "by": "jianliu:1494556:1582fb672c37427d8fc1d5b7c6c7a408"
       },
-      "failure_streak": 2
+      "failure_streak": 1
     },
     {
       "id": "4f84b0c63dc2",
@@ -139,15 +139,15 @@
       "schedule_display": "0 21 * * *",
       "repeat": {
         "times": null,
-        "completed": 68
+        "completed": 69
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-27T19:22:17.374140+08:00",
-      "next_run_at": "2026-12-05T21:00:00+08:00",
-      "last_run_at": "2026-12-04T21:01:30.151403+08:00",
+      "next_run_at": "2026-12-06T21:00:00+08:00",
+      "last_run_at": "2026-12-05T21:04:56.422225+08:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
@@ -175,17 +175,17 @@
       "schedule_display": "0 8,18 * * *",
       "repeat": {
         "times": 999,
-        "completed": 120
+        "completed": 123
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-30T10:00:25.900478+08:00",
-      "next_run_at": "2026-12-06T08:00:00+08:00",
-      "last_run_at": "2026-12-05T08:01:19.944928+08:00",
-      "last_status": "error",
-      "last_error": "RuntimeError: Connection error.",
+      "next_run_at": "2026-12-07T08:00:00+08:00",
+      "last_run_at": "2026-12-06T18:11:45.410337+08:00",
+      "last_status": "ok",
+      "last_error": null,
       "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": {
@@ -196,11 +196,8 @@
       },
       "enabled_toolsets": null,
       "workdir": null,
-      "fire_claim": {
-        "at": "2026-12-05T18:08:35.704833+08:00",
-        "by": "jianliu:432:4ce0da4ab36a44fc90528e8fe658dffc"
-      },
-      "failure_streak": 1
+      "fire_claim": null,
+      "failure_streak": 0
     },
     {
       "id": "1b38a660ab9a",
@@ -221,15 +218,15 @@
       "schedule_display": "0 3 * * *",
       "repeat": {
         "times": null,
-        "completed": 60
+        "completed": 61
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-01T22:06:04.249578+08:00",
-      "next_run_at": "2026-12-06T03:00:00+08:00",
-      "last_run_at": "2026-12-05T03:02:13.143829+08:00",
+      "next_run_at": "2026-12-07T03:00:00+08:00",
+      "last_run_at": "2026-12-06T03:05:16.684298+08:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -296,5 +293,5 @@
       "fire_claim": null
     }
   ],
-  "updated_at": "2026-12-05T18:08:35.705389+08:00"
+  "updated_at": "2026-12-06T18:16:51.633435+08:00"
 }
