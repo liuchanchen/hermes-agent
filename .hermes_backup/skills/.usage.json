@@ -67,7 +67,7 @@
     "view_count": 4
   },
   "arxiv": {
-    "archived_at": null,
+    "archived_at": "2026-12-07T08:15:45.529572+00:00",
     "created_at": "2026-06-24T09:23:28.009171+00:00",
     "created_by": null,
     "last_patched_at": "2026-09-04T09:29:55.874302+00:00",
@@ -77,7 +77,7 @@
     "patch_count": 2,
     "patch_generation": 2,
     "pinned": false,
-    "state": "stale",
+    "state": "archived",
     "use_count": 6,
     "view_count": 6
   },
@@ -334,16 +334,16 @@
     "archived_at": null,
     "created_at": "2026-06-25T00:03:26.340641+00:00",
     "created_by": "agent",
-    "last_patched_at": "2026-12-07T00:04:47.632996+00:00",
-    "last_reused_patch_generation": 53,
-    "last_used_at": "2026-12-07T00:04:27.941015+00:00",
-    "last_viewed_at": "2026-12-07T00:04:27.935515+00:00",
-    "patch_count": 60,
-    "patch_generation": 54,
+    "last_patched_at": "2026-12-08T00:03:31.224938+00:00",
+    "last_reused_patch_generation": 54,
+    "last_used_at": "2026-12-08T00:00:37.302880+00:00",
+    "last_viewed_at": "2026-12-08T00:00:37.298354+00:00",
+    "patch_count": 61,
+    "patch_generation": 55,
     "pinned": false,
     "state": "active",
-    "use_count": 55,
-    "view_count": 55
+    "use_count": 56,
+    "view_count": 56
   },
   "cron-job-troubleshooting": {
     "archived_at": null,
@@ -620,7 +620,7 @@
     "view_count": 2
   },
   "github": {
-    "archived_at": null,
+    "archived_at": "2026-12-07T08:15:45.588272+00:00",
     "created_at": "2026-09-01T09:28:06.246933+00:00",
     "created_by": null,
     "last_patched_at": null,
@@ -630,7 +630,7 @@
     "patch_count": 0,
     "patch_generation": 0,
     "pinned": false,
-    "state": "stale",
+    "state": "archived",
     "use_count": 0,
     "view_count": 0
   },
@@ -767,22 +767,22 @@
     "patch_count": 2,
     "patch_generation": 2,
     "pinned": false,
-    "state": "stale",
+    "state": "active",
     "use_count": 15,
     "view_count": 15
   },
   "hermes-backup": {
     "archived_at": null,
     "created_at": "2026-05-05T01:00:11.102785+00:00",
-    "last_patched_at": "2026-12-06T10:18:34.297932+00:00",
-    "last_reused_patch_generation": 54,
-    "last_used_at": "2026-12-07T01:00:31.260683+00:00",
+    "last_patched_at": "2026-12-07T01:03:49.746335+00:00",
+    "last_reused_patch_generation": 55,
+    "last_used_at": "2026-12-08T01:00:32.846153+00:00",
     "last_viewed_at": "2026-12-02T01:00:05.395503+00:00",
-    "patch_count": 86,
-    "patch_generation": 54,
+    "patch_count": 87,
+    "patch_generation": 55,
     "pinned": false,
     "state": "active",
-    "use_count": 93,
+    "use_count": 94,
     "view_count": 42
   },
   "hermes-backup-push": {
@@ -922,13 +922,13 @@
     "created_at": "2026-05-02T10:33:41.339332+00:00",
     "last_patched_at": "2026-11-26T13:02:16.497461+00:00",
     "last_reused_patch_generation": 3,
-    "last_used_at": "2026-12-06T13:00:18.059561+00:00",
+    "last_used_at": "2026-12-07T13:00:35.213568+00:00",
     "last_viewed_at": "2026-07-31T07:33:43.773721+00:00",
     "patch_count": 14,
     "patch_generation": 3,
     "pinned": false,
     "state": "active",
-    "use_count": 126,
+    "use_count": 127,
     "view_count": 28
   },
   "jupyter-live-kernel": {
@@ -1225,7 +1225,7 @@
     "view_count": 15
   },
   "notion-api-block-writing": {
-    "archived_at": null,
+    "archived_at": "2026-12-07T08:15:45.697404+00:00",
     "created_at": "2026-08-24T02:39:53.215050+00:00",
     "created_by": "agent",
     "last_patched_at": "2026-09-05T03:14:15.368020+00:00",
@@ -1235,7 +1235,7 @@
     "patch_count": 8,
     "patch_generation": 8,
     "pinned": false,
-    "state": "stale",
+    "state": "archived",
     "use_count": 11,
     "view_count": 11
   },
@@ -1279,7 +1279,7 @@
     "view_count": 1
   },
   "pd-disaggregation": {
-    "archived_at": null,
+    "archived_at": "2026-12-07T08:15:45.748492+00:00",
     "created_at": "2026-09-04T03:46:18.713515+00:00",
     "created_by": "agent",
     "last_patched_at": "2026-09-05T03:14:04.272447+00:00",
@@ -1289,7 +1289,7 @@
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
-    "state": "stale",
+    "state": "archived",
     "use_count": 1,
     "view_count": 1
   },
@@ -1763,7 +1763,7 @@
     "view_count": 1
   },
   "technical-scheme-writing": {
-    "archived_at": null,
+    "archived_at": "2026-12-07T08:15:45.844963+00:00",
     "created_at": "2026-08-10T07:03:50.308665+00:00",
     "created_by": "agent",
     "last_patched_at": "2026-09-05T03:29:33.628214+00:00",
@@ -1773,7 +1773,7 @@
     "patch_count": 7,
     "patch_generation": 3,
     "pinned": false,
-    "state": "stale",
+    "state": "archived",
     "use_count": 6,
     "view_count": 6
   },
@@ -1838,13 +1838,13 @@
     "created_at": "2026-05-03T00:00:52.063687+00:00",
     "last_patched_at": "2026-12-01T00:02:18.498409+00:00",
     "last_reused_patch_generation": 6,
-    "last_used_at": "2026-12-07T00:00:22.079001+00:00",
+    "last_used_at": "2026-12-08T00:00:23.419896+00:00",
     "last_viewed_at": "2026-11-28T00:00:13.371108+00:00",
     "patch_count": 6,
     "patch_generation": 6,
     "pinned": false,
     "state": "active",
-    "use_count": 63,
+    "use_count": 64,
     "view_count": 11
   },
   "wan2.2-inference": {
