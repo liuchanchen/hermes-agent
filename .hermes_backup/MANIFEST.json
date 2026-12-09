@@ -1,5 +1,5 @@
 {
-  "backup_timestamp": "2026-12-08T09:02:29.267092",
+  "backup_timestamp": "2026-12-09T09:02:13.812276",
   "source_hermes": "/home/jianliu/.hermes",
   "backup_target": "/home/jianliu/work/hermes-agent/.hermes_backup",
   "includes": [
@@ -13,7 +13,7 @@
     "skills_count": 842,
     "cron_jobs": 7,
     "cron_enabled": 6,
-    "cron_output_files": 316,
+    "cron_output_files": 318,
     "databases": [
       {
         "name": "dongchedi_l90.db",
@@ -25,7 +25,7 @@
       },
       {
         "name": "state.db.gz",
-        "size_bytes": 144424933
+        "size_bytes": 144633949
       },
       {
         "name": "verification_evidence.db",
@@ -40,6 +40,6 @@
         "size_bytes": 131072
       }
     ],
-    "total_files": 1175
+    "total_files": 1177
   }
 }
