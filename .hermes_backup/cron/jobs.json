@@ -20,18 +20,18 @@
       "schedule_display": "0 8 * * *",
       "repeat": {
         "times": 999,
-        "completed": 79
+        "completed": 80
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-23T23:08:50.970385+08:00",
-      "next_run_at": "2026-12-10T08:00:00+08:00",
-      "last_run_at": "2026-12-09T08:02:17.234476+08:00",
+      "next_run_at": "2026-12-11T08:00:00+08:00",
+      "last_run_at": "2026-12-10T08:02:14.641232+08:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": "live adapter send failed: Cannot connect to host ilinkai.weixin.qq.com:443 ssl:default [Temporary failure in name resolution]; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: Cannot connect to host ilinkai.weixin.qq.com:443 ssl:default [Temporary failure in name resolution]; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
+      "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": {
         "platform": "weixin",
@@ -62,23 +62,23 @@
       "schedule_display": "0 9 * * *",
       "repeat": {
         "times": 999,
-        "completed": 73
+        "completed": 74
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-26T17:30:29.608686+08:00",
-      "next_run_at": "2026-12-10T09:00:00+08:00",
-      "last_run_at": "2026-12-08T09:03:48.673645+08:00",
+      "next_run_at": "2026-12-11T09:00:00+08:00",
+      "last_run_at": "2026-12-09T09:03:34.221495+08:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": null,
       "fire_claim": {
-        "at": "2026-12-09T09:02:02.432359+08:00",
-        "by": "jianliu:1492818:f566cbf1a7a5404bb50d2322c65a6d04"
+        "at": "2026-12-10T09:02:40.136836+08:00",
+        "by": "jianliu:1492818:be0f03167d364f76aad465695dc2948c"
       },
       "failure_streak": 0
     },
@@ -139,18 +139,18 @@
       "schedule_display": "0 21 * * *",
       "repeat": {
         "times": null,
-        "completed": 72
+        "completed": 73
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-27T19:22:17.374140+08:00",
-      "next_run_at": "2026-12-09T21:00:00+08:00",
-      "last_run_at": "2026-12-08T21:02:23.180184+08:00",
+      "next_run_at": "2026-12-10T21:00:00+08:00",
+      "last_run_at": "2026-12-09T21:01:13.137258+08:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": "live adapter send failed: Cannot connect to host ilinkai.weixin.qq.com:443 ssl:default [Temporary failure in name resolution]; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: Cannot connect to host ilinkai.weixin.qq.com:443 ssl:default [Temporary failure in name resolution]; delivery error: Weixin send failed: Cannot connect to host ilinkai.weixin.qq.com:443 ssl:default [Temporary failure in name resolution] (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
+      "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": null,
       "fire_claim": null,
@@ -175,18 +175,18 @@
       "schedule_display": "0 8,18 * * *",
       "repeat": {
         "times": 999,
-        "completed": 128
+        "completed": 130
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-30T10:00:25.900478+08:00",
-      "next_run_at": "2026-12-09T18:00:00+08:00",
-      "last_run_at": "2026-12-09T08:04:37.963688+08:00",
+      "next_run_at": "2026-12-10T18:00:00+08:00",
+      "last_run_at": "2026-12-10T08:02:23.169092+08:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 30.0s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 30.0s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
+      "last_delivery_error": "live adapter send failed: iLink sendmessage rate limited; cooldown active for 21.4s; live adapter delivery to weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat failed: iLink sendmessage rate limited; cooldown active for 21.4s; delivery error: Weixin send failed: iLink sendmessage rate limited; cooldown active for 30.0s (target weixin:o9cq801iSM_4kP4nkL0j7OXvgC7o@im.wechat)",
       "deliver": "origin",
       "origin": {
         "platform": "weixin",
@@ -218,15 +218,15 @@
       "schedule_display": "0 3 * * *",
       "repeat": {
         "times": null,
-        "completed": 64
+        "completed": 65
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-01T22:06:04.249578+08:00",
-      "next_run_at": "2026-12-10T03:00:00+08:00",
-      "last_run_at": "2026-12-09T03:00:37.562156+08:00",
+      "next_run_at": "2026-12-11T03:00:00+08:00",
+      "last_run_at": "2026-12-10T03:01:26.703351+08:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -293,5 +293,5 @@
       "fire_claim": null
     }
   ],
-  "updated_at": "2026-12-09T09:02:02.432883+08:00"
+  "updated_at": "2026-12-10T09:02:40.137262+08:00"
 }
