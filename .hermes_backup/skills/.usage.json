@@ -774,15 +774,15 @@
   "hermes-backup": {
     "archived_at": null,
     "created_at": "2026-05-05T01:00:11.102785+00:00",
-    "last_patched_at": "2026-12-09T01:03:03.632856+00:00",
-    "last_reused_patch_generation": 57,
-    "last_used_at": "2026-12-10T01:00:40.180919+00:00",
+    "last_patched_at": "2026-12-10T01:03:39.055293+00:00",
+    "last_reused_patch_generation": 58,
+    "last_used_at": "2026-12-11T01:00:27.554051+00:00",
     "last_viewed_at": "2026-12-02T01:00:05.395503+00:00",
-    "patch_count": 89,
-    "patch_generation": 57,
+    "patch_count": 90,
+    "patch_generation": 58,
     "pinned": false,
     "state": "active",
-    "use_count": 96,
+    "use_count": 97,
     "view_count": 42
   },
   "hermes-backup-push": {
@@ -922,13 +922,13 @@
     "created_at": "2026-05-02T10:33:41.339332+00:00",
     "last_patched_at": "2026-11-26T13:02:16.497461+00:00",
     "last_reused_patch_generation": 3,
-    "last_used_at": "2026-12-09T13:00:23.480070+00:00",
+    "last_used_at": "2026-12-10T13:00:13.593333+00:00",
     "last_viewed_at": "2026-07-31T07:33:43.773721+00:00",
     "patch_count": 14,
     "patch_generation": 3,
     "pinned": false,
     "state": "active",
-    "use_count": 131,
+    "use_count": 132,
     "view_count": 28
   },
   "jupyter-live-kernel": {
@@ -1838,13 +1838,13 @@
     "created_at": "2026-05-03T00:00:52.063687+00:00",
     "last_patched_at": "2026-12-01T00:02:18.498409+00:00",
     "last_reused_patch_generation": 6,
-    "last_used_at": "2026-12-10T00:00:39.370840+00:00",
+    "last_used_at": "2026-12-11T00:00:26.521975+00:00",
     "last_viewed_at": "2026-11-28T00:00:13.371108+00:00",
     "patch_count": 6,
     "patch_generation": 6,
     "pinned": false,
     "state": "active",
-    "use_count": 66,
+    "use_count": 67,
     "view_count": 11
   },
   "wan2.2-inference": {
