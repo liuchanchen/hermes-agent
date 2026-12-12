@@ -7,8 +7,8 @@ tags: [gpu, monitoring, 70.x, dashboard]
 
 # GPU Cluster Monitor (agentless, stdlib)
 
-Tool: /home/jianliu/work/gpu-monitor — real-time per-GPU dashboard for the 17-node
-fleet (124 GPUs: 66/87/88/90/92/93/94/95/96/97/98/99/103/106/107/108 at 10.10.68.x
+Tool: /home/jianliu/work/gpu-monitor — real-time per-GPU dashboard for the 18-node
+fleet (66/87/88/90/92/93/94/95/96/97/98/99/103/104/106/107/108 at 10.10.68.x
 + 192.168.12.12). Agentless SSH collection; nothing installed on GPU nodes. Full ops
 details in its README.md; this skill holds the operating procedures.
 
@@ -445,12 +445,28 @@ key installed from BOTH WSL and 88). Facts that matter for labels/attribution:
   `python main.py --listen` procs (ports 8188/8788) running as user `panyiro`. No
   sudo/docker group; k8s pods resolve to `pod-<8hex>`/uid, docker/comfyui procs to the uid.
 
-**10.10.68.104 (oemp104) is NOT monitored — no credentials work from WSL, 88, 106 or 108.**
-Every account/password tried (`liujian`, `liuchao`, `qs`, `jianliu`, `root` ×
-`985202Qs~`/`!QAZ2wsx`) is rejected; sshd only offers `publickey,password`; ports 9100 and
-10250 are open but unauthenticated, 6443/80 are closed. From WSL the 22 banner is empty and
-every port "accepts" then goes silent (looks like a NAT/edge artifact — from 88 the banner
-is normal OpenSSH 8.9p1). The host belongs to the Kimi-K3 TP8×PP3 cluster (master at
-`10.10.68.104:29501`, peers 105/106, docs in `~/work/tgu01-pro-model-deployment/kimi3` on
-88) and its account is `liuchao` with key-only SSH — ask the owner for a key or a
-read-only account before adding it.
+### 68.104 (added 2026-12-11)
+
+**10.10.68.104** (`oemp104`) has 8× NVIDIA RTX 6000D GPUs. WSL uses
+`nodes.yaml`; the shared instance on 68.88 uses `nodes-88.yaml`. Both entries use
+`collector: nvidia`, `user: liujian` (domain account), `auth: password`,
+`cm: true`, and `interval_s: 4`. The YAML alias
+`password: *liujian_domain_password` reuses the existing 68.107 domain
+credential in each file.
+
+The account reports `/home/liujian` as its home, and the directory was absent
+when the node was added. SSH command mode through ControlMaster successfully
+runs `/usr/bin/nvidia-smi` with this account. Allow about 30 seconds for the
+initial ControlMaster authentication check after a service restart.
+
+**Root access to 104** (for docker/root-owned paths, since `liujian` has no sudo there):
+`ssh oemp104root` — passwordless key auth (`~/.ssh/id_ed25519_vscode` installed
+into `/root/.ssh/authorized_keys` on 104, 2026-12-11). Fallback if the key is
+removed: bastion `ssh -p 2222 'liujian#root#<uuid-token>@10.10.50.20'` with the
+domain password `985202Qs~`. Direct `root@10.10.68.104` *password* login is
+disabled (key-only). See the `devops/remote-server-70-104` skill.
+
+Verified on WSL (`127.0.0.1:8787`) and 68.88 (`10.10.68.88:8787`).
+`GET /api/health` should report `status: live`, `gpus: 8`, and a null error
+for `10.10.68.104`. Two successive reads of `GET /api/snapshot` with different
+node timestamps confirm polling is advancing.

@@ -1,7 +1,7 @@
 ---
 name: remote-server-management
-description: Remote GPU server management — SSH access, CUDA/nvcc toolchain, NCCL configuration, nccl-tests compilation, bandwidth testing, and multi-server cluster operations for servers in the 10.10.68.x network (fleet migrated from 10.10.70.x on 2026-09-23).
-version: 1.12.0
+description: Remote GPU server management — SSH access (including bastion jump-host accounts), CUDA/nvcc toolchain, NCCL configuration, nccl-tests compilation, bandwidth testing, and multi-server cluster operations for servers in the 10.10.68.x network (fleet migrated from 10.10.70.x on 2026-09-23).
+version: 1.14.0
 author: Hermes Agent
 license: MIT
 ---
@@ -47,6 +47,7 @@ The infrastructure team moved the entire fleet off 10.10.70.x on 2026-09-23. Cur
 | 10.10.68.98 | oem98 | RTX PRO 6000 Blackwell SE | 8× | 1 GbE | DeepSeek-V4-Pro PP=2 worker, no proxy, bond0 RoCE v2 (192.168.66.20/24), **Xeon Gold 6530** (32c/socket, 160MB L3, 128 threads, 2 NUMA), NCCL 2.30.4, **Kernel 6.8.0-111-generic**. perf 6.8.12 installed. PCM built from source at `/usr/local/bin/pcm*`. |
 | 10.10.68.99 | oem-99 | ⚠ **RE-IMAGED 2026-09-04 (live-verified): now 2× WarpDrive TGU01F 56GB (dual-die, 0000:98:00.0/.2), driver 1.0.0.1 (2026.08.25), monitor = `/usr/local/bin/warpdgpu-smi` — NO `--query-gpu` CSV support, parse the table output; fantgpu-smi/wd-smi/FTUCA stack REMOVED; `/usr/local/warpd` toolchain present.** Previously: **Fenghua GR308S MAX** 56GB (2× 28GB die) | 8× cards / 16 GPU nodes | 1 GbE | was WarpDrive Bumblebee BI5284 chassis with **Fenghua (风华) GR308S MAX running the FTUCA stack** — NOT WarpDrive/NVIDIA (`wd-smi`/`nvidia-smi` do NOT exist here). Ubuntu 22.04.4, **Kernel 5.15.0-186-generic**, **Xeon Gold 6530** (32c/socket, 160MB L3, 1TB RAM). **Monitor via `fantgpu-smi`** (16 GR308 nodes; 8 cards × 2 die; PCIe Gen5 x16; 56GB VRAM/node). GPU stack: driver 1.1.0.17, fantrt 1.0.0.22, ftuca 1.1.0.17, fantgpu-smi 2.2.0.9. Docker 27.2.1 (**jianliu IS in docker group**, uid 1001 + sudo). **SSH: `jianliu` / `!QAZ2wsx` confirmed working (2026-08-06)**. `~/.ssh/` has `authorized_keys` (580B, other nodes' keys) but **no local keypair yet** — password auth required FROM this node; key auth INTO it may work. No proxy. FTUCA images preloaded: `vllm` 1.1.0.16/1.1.0.17, k8s-device-plugin v1.0.0.7, fantasy-exporter v1.0.0.8 (all from `10.10.91.56/sw2/fantgpu-fh3/`). Disk: 1.7TB root (sda2, ext4) + 3.5TB LVM (nvme0n1 → `/home`). No `/data/`. ens20f0 mgmt, ens35f0np0/f1np1 (ConnectX-6 Dx?) DOWN — no RDMA. `/etc/hosts` has `127.0.1.1 oem-99` (loopback pitfall). **See also: `devops/fenghua-gpu-node-70-99` + `fenghua-ftuca-quickstart` skills, `references/70-99-initial-setup.md`** |
 | 10.10.68.106 | oemp106 | **RTX 6000D** (10de:2bb9, Blackwell GB202, CC 12.0) 85,651 MiB | 8× | 1 GbE | Sibling of oemp107, **directly SSH-reachable from WSL** (no jump host; password auth only, no ~/.ssh). Ubuntu 22.04.4, Kernel 5.15.0-190, **Xeon Gold 6530** ×2 (128 threads, 1TB RAM). Driver **610.43.02** (open kernel module), nvidia-smi WORKS, nvidia-container-toolkit 1.20.0. Docker 29.7.2 (root dir /home/docker on 7T NVMe LVM `/home`), jianliu in docker+sudo groups (uid 1005). Dual-homed: mgmt 10.10.68.106/24 + **bond0 10.10.68.106/23** (2×25G LACP); `ibs35` RDMA DOWN. NFS: `/modelzoo` = **10.10.68.79**:/modelzoo (28T) + `/userdata` = 10.10.68.71:/data (14T). **No local models** — serves from /modelzoo (incl. deepseekv4-flash-0731 156G, glm_5_3_flash_fp8). Currently running **DSpark hybrid-speculator DS-V4-Flash** (`dspark-v9-hybrid-fix6-180k`, owner xiaqing/qs, port 8001, TP=8, ~76.5GB/GPU). **jianliu/!QAZ2wsx confirmed 2026-09-01.** No proxy, no GitLab key. **See also: `devops/remote-server-70-106` skill + `references/70-106-initial-setup.md`** |
+| 10.10.68.104 | oemp104 | **RTX 6000D** 85,651 MiB | 8× | 1 GbE | Ubuntu 22.04.4, kernel 5.15.0-191, **Xeon Gold 6530** (128 threads, 1007 GB RAM), driver **610.57.04** (nvidia-smi works). bond0 10.10.68.104/23 (2×25G LACP, MTU 9000) + ens35np0 192.168.100.104/24; `/` sda3 891G (405G used); `/data` is a plain dir on `/` (cache dirs only). NFS `/modelzoo` + `/userdata`. Docker running two live vLLM experiments by xiaqing (TP=4 each): `boundary-fixed-dspark-18075` → port 18075, `boundary-fixed-mtp-18074` → port 18074, both serving /modelzoo/deepseekv4-flash-0731 as `dsv4-0731` (FLASHINFER_MLA_SPARSE_DSV4, fp8_ds_mla, max-model-len 265144). **Root access: passwordless since 2026-12-11** — `ssh oemp104root` (local alias → `root@10.10.68.104` with `~/.ssh/id_ed25519_vscode`, key installed into `/root/.ssh/authorized_keys`). `PermitRootLogin prohibit-password`, so *password* root login still fails. Fallback bastion: `ssh -p 2222 'liujian#root#<uuid-token>@10.10.50.20'` + domain password. `liujian@10.10.68.104` works with the domain password but has **NO sudo**. **See also: `devops/remote-server-70-104` skill** |
 | 192.168.12.12 | h100-SYS-821GE-TNHR | **NVIDIA H100 80GB** | 8× | 1 GbE (br0, via 192.168.12.254) | Standalone H100 node (not 10.10.68.x). Ubuntu 22.04.3. Driver 580.95.05. **SSH:** jianliu/password `qs@2024.local`. **vLLM v0.20.0** DS-V4-Flash on port 19258 (API key `__WD_DEEPSEEKV4_FLASH__`). Model root: `/mnt/data3/public/models/` (28TB LVM, 3TB free). Monitoring: `http://192.168.12.12:8080/`. No high-speed interconnects active (all 100GbE NICs DOWN). **No Docker vLLM images available** — transfer from 68.96 required for sparse+b12x. **See also: `devops/internal-gpu-node-12-12` skill.** |
 
 ### Model Inventory (2026-09-01)
@@ -93,6 +94,37 @@ rm -f /tmp/.ap.sh   # wipe the password helper afterwards
 - `setsid -w` detaches the tty so ssh falls back to askpass; `SSH_ASKPASS_REQUIRE=force` (OpenSSH ≥ 8.4) makes it unconditional.
 - One askpass script per password (e.g. `.ap_old.sh` echoing `!QAZ2wsx` for legacy accounts).
 - Parallelizes cleanly: one background subshell per host, each writing its own log file.
+
+### Bastion / jump-host accounts (`login#user#token@host`)
+
+Some hosts expose a privileged login only through a bastion, with the account
+encoded in the username as `<login>#<target-user>#<session-token>` (verified
+2026-12-11 with oemp104 root: `ssh -p 2222 'liujian#root#<uuid>@10.10.50.20'`,
+password = domain password `985202Qs~`, lands as `root@oemp104`).
+
+```bash
+cat > /tmp/.ap.sh <<'EOF'
+#!/bin/bash
+echo '985202Qs~'
+EOF
+chmod 700 /tmp/.ap.sh
+SSH_ASKPASS=/tmp/.ap.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 setsid -w \
+  ssh -o StrictHostKeyChecking=no -p 2222 \
+      'liujian#root#<uuid-token>@10.10.50.20' 'hostname; id -un'
+rm -f /tmp/.ap.sh
+```
+
+- **Prefer key auth when you can install one.** For 104 root the shared fleet key
+  `~/.ssh/id_ed25519_vscode` was appended to `/root/.ssh/authorized_keys` through
+  the bastion session on 2026-12-11, making `ssh oemp104root` passwordless
+  (`PermitRootLogin prohibit-password` allows keys, not passwords). Keep the
+  bastion account as the documented fallback.
+- **Always single-quote the username** — unquoted `#` starts a shell comment.
+- Port is 2222 on the bastion; `scp` needs `-P 2222`.
+- Convenience alias `oemp104root` is in local `~/.ssh/config`; `pexpect-ssh.py`
+  does NOT support this form (it has no `-p` and builds `user@host` verbatim).
+- The target's own `sshd` may still refuse password root logins (`PermitRootLogin
+  prohibit-password`) — going through the bastion is what makes it work.
 
 ### Fallback: pexpect for password auth (when sshpass unavailable)
 

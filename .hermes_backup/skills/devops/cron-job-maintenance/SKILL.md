@@ -182,6 +182,15 @@ timeout 5 nslookup www.baidu.com 223.5.5.5  # 外网 DNS 正常 → 本机 DNS �
 - 修好后 host 脚本下一次 `script_watchdog.py --fix` 会直接补跑成功（2026-12-04 18:03:55 一次搬完 48 封：General 24、WarpDrive-TGU03 23、TGU01-F 1，watermark 3584）。
 - 注意：DNS 修好只恢复「能连上 iLink」；iLink 会话本身的 `ret=-2 / rate limited` 仍需人工 `hermes gateway setup` 扫码，两者要分开报告。
 
+**无需 root 的临时绕过（2026-12-11 实测）**：若 `wsl.exe -u root` 也不可用（或不想改系统文件），可用用户命名空间只给单个进程换 resolv.conf，零系统改动：
+
+```bash
+printf 'nameserver 223.5.5.5\nnameserver 114.114.114.114\n' > /tmp/resolv_ok.conf
+unshare -rm bash -c 'mount --bind /tmp/resolv_ok.conf /etc/resolv.conf && /home/jianliu/miniconda3/bin/python /home/jianliu/.config/himalaya/sort_jira.py'
+```
+
+2026-12-11 18:02 用它补跑成功（搬 5 封：4→Jira/WarpDrive-TGU03、1→TGU01-F，watermark 3751，heartbeat 18:02:10），随后再用 `wsl.exe -u root` 做持久修复。此绕过只救当前进程，cron 后续 tick 仍会失败，不能替代持久修复。
+
 ### state.db 结构损坏：partial salvage + ExecStopPost 换库（2026-12-06 实测）
 
 症状：cron 任务以 `RuntimeError: ⚠️ No reply: the turn was stopped because the state database reported structural corruption` 失败；`~/.hermes/logs/agent.log` 反复出现 `Session DB creation failed: database disk image is malformed`；`hermes doctor` 报 `state.db schema malformed` + `Large WAL`。
@@ -296,6 +305,8 @@ for j in a964294ed664 89f4554bce6e 4f84b0c63dc2 abbcf2686299 13fbed6a9ac6; do ec
 **2026-12-09 08:00 实测（周三）**：5 个 NEED-RESEND 全部仅推送失败，无 NEED-RERUN；7 个任务 last_status 全 ok；HEALTHY 2（做梦精炼 03:00、70.96 空闲通知仍 999/999 停用）。**根因再次是 WSL DNS**：`/etc/resolv.conf` 于 12-08 20:10 被 WSL 重新生成为指向 172.21.112.1 的符号链接，解析全部超时（getent rc=124），sort_jira.py 从 12-08 20:00 后每轮 `gaierror`，gateway 微信推送从 12-08 21:01 起全部 `Temporary failure in name resolution`。用 `wsl.exe -u root` 重建 resolv.conf（223.5.5.5/8.8.8.8）后：getent 恢复、TCP 443 连通（180.101.242.203）、`script_watchdog.py --fix` 补跑 sort_jira 成功（搬 2 封，watermark 3663）、`--json` 返回 `[]`。这是 12-04 以来第 3 次 DNS 复发（12-05 短暂自愈），建议用户设 `/etc/wsl.conf` 的 `generateResolvConf = false`。**判读教训：DNS 挂掉时 context 的 NEED-RESEND 错误可能显示 `rate limited`（circuit breaker 本地冷却）而非 `name resolution`，不能只凭错误文案判定 iLink 会话失效；先 `getent hosts ilinkai.weixin.qq.com` 验 DNS。** 财经今日文件 `2026-12-09_08-01-15.md` 于 08:01:15 落盘，context 给的是 12-08 旧版（标普 7,222.54 −1.02%），当日新版为 12-08 收盘反弹（标普 7,257.08 +0.48%、纳指 24,026.10 +0.84%、道指 50,738.80 +0.63%），必须替换。面试提醒 12-08 21:01 版校正：董孜欣 12-09 15:00 = 今天、李凌宇 12-10 明天；李普铭 12-09 今天入职。iLink 连续约 30 天（11-09 12:46 起）。
 
 **2026-12-09 18:00 实测（周三第 2 轮）**：5 个 NEED-RESEND 全部仅推送失败，无 NEED-RERUN；6 个 active 任务 last_status 全 ok（第 7 个 70.96 monitor 仍 999/999 completed 停用）；HEALTHY 2。08:00 后真正新增仅 1 份 = 09:03 配置备份（commit `b80072a9cc`+`5ac752ae45`，20+3 files +3972/−1616，state.db 388,845,568→144,633,949/37.2%，1,056 sessions/74,359 messages，全树 disk 1309 vs tracked 1308、MISSING 0/GHOST 0）；财经早报 08:01、入职提醒 12-08 18:01、面试提醒 12-08 21:01、上轮健康检查 08:04 因自身未送达全部重带，5 节压到约 33 行。**DNS 修复（08:04 写入 223.5.5.5/8.8.8.8）本轮保持有效**：getent 解析 ilinkai/baidu 正常、TCP 443 连通；但 iLink 仍限流（今日 08:02/08:04/09:03 三次尝试全失败，agent.log 当日 10 条 rate limited），gateway 12-06 18:12 启动后未重启、weixin 状态 `connected` 但 updated_at 停在 12-06 18:13。面试提醒日期校正：董孜欣 12-09 15:00 = 今天、李凌宇 12-10 = 明天；李普铭今天入职；李彬实习入职已过 5 天。入职天数按今天重算：李馨蔚 203、马硕 191、赵建玲 217。
+
+**2026-12-11 18:00 实测（周五第 2 轮，DNS 故障第 4 次复发）**：5 个 NEED-RESEND 全部仅推送失败（错误均为 iLink rate limited，08:02/09:03 的失败早于 DNS 故障），无 NEED-RERUN；7 个任务中 6 个 last_status 全 ok（70.96 monitor 仍 999/999 停用），HEALTHY 2。**STALE-SCRIPT 根因仍是 WSL DNS**：`/etc/resolv.conf` 符号链接指向 172.21.112.1，18:00 时 `nslookup` 报 connection refused，sort_jira.py 自 14:00 起每轮 `gaierror`、心跳停更 271 分钟。`ps` 无卡死进程（hint 的 flock 判断不适用）；先 `unshare -rm` 临时换 resolv.conf 补跑成功（搬 5 封，watermark 3751），再用 `wsl.exe -u root` 把 resolv.conf 改为 223.5.5.5/114.114.114.114/8.8.8.8（备份 `/etc/resolv.conf.bak-20261211-1803`），getent 恢复、watchdog 报 `[SCRIPT-OK]`。这是 12-04 起第 4 次 DNS 复发，建议用户设 `/etc/wsl.conf` 的 `generateResolvConf = false`。内容侧：财经早报 12-11 08:02（12-10 美股收盘三大指数 -3%）、备份 09:03（commit `b35e51c991`，state.db 391,831,552→146,644,756/37.4%，1,068 sessions/74,638 messages，全树 1309 vs 1308）、入职 12-08 18:01（李普铭 12-09 入职已过 2 天）、面试 12-10 21:01（董孜欣 12-11 15:30 = 今天已过）、上轮健康检查 08:02 共 5 节压到约 50 行。iLink 连续约 32 天（11-09 12:46 起）不可用。
 
 **2026-11-16 18:00 实测（同日第 2 轮）**：5 个 NEED-RESEND 全部仅推送失败（无 NEED-RERUN）。按落盘时间去重后真正新增仅 1 份 = 09:04 配置备份 → 邮件 ID 97（3.99 KiB，首尾已核对）；财经早报 08:01 + 11-15 面试提醒在 ID 95，入职提醒在 ID 81，上轮健康检查 = ID 95 本身。iLink 已连续 ~173h（11-09 12:46 起），当日累计 34 条 rate limited（最后一条 09:04:37，配置备份推送）。host 脚本 sort_jira.py 当日 12:30:47 第三次被 watchdog 自动恢复（kill 345958，告警邮件 ID 96），flock 卡死属复发问题，18:00 报告需单列。
 
