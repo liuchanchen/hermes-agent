@@ -1,13 +1,13 @@
 ---
 name: remote-server-70-107
-description: Access oemp107 (10.10.68.107) 8x RTX 6000D Blackwell node.
-version: 0.1.0
+description: Access oemp107 (10.10.68.107) 8x RTX 6000D Blackwell node, including root via bastion.
+version: 0.2.0
 author: Hermes Agent
 license: Proprietary
 platforms: [linux]
 metadata:
   hermes:
-    tags: [GPU, RTX6000D, Blackwell, Remote, Server, WarpDrive, RDMA]
+    tags: [GPU, RTX6000D, Blackwell, Remote, Server, WarpDrive, RDMA, Bastion, Root]
 ---
 
 # Remote Server 10.10.68.107 (oemp107)
@@ -19,10 +19,56 @@ Access and management for server `oemp107` at `10.10.68.107` with **8× NVIDIA R
 ## When to Use
 
 - "Log in to 10.10.68.107 / oemp107"
+- "Log in to 107 as root" → bastion `ssh -p 2222 'liujian#root#27463683-bc93-4c7d-809d-b5a86945a2d0@10.10.50.20'`
 - "What GPU does the 107 server have?" (8× RTX 6000D)
 - "Check disk/memory on 107"
 - "What's on /modelzoo?"
 - Setting up a new node in the 68-net cluster (driver, docker, RDMA)
+
+## Root access via bastion (verified 2026-12-12)
+
+`root@oemp107` cannot be reached with a password directly (`sshd` keeps
+`PermitRootLogin prohibit-password`; root's `authorized_keys` holds only
+`root@localhost.localdomain` and `qs-root-breakglass@it.warpdriveai`). The
+privileged path is the **bastion jump account**:
+
+| Item | Value |
+|------|-------|
+| Bastion host | `10.10.50.20`, port **2222** |
+| SSH username | `liujian#root#27463683-bc93-4c7d-809d-b5a86945a2d0` |
+| Password | **domain account password** — `985202Qs~` |
+| Lands as | `uid=0(root)` on `oemp107`, `HOME=/root` |
+| Token type | per-account, opaque — quote it, never unquote (`#` = shell comment) |
+
+```bash
+cat > /tmp/.ap107.sh <<'EOF'
+#!/bin/bash
+echo '985202Qs~'
+EOF
+chmod 700 /tmp/.ap107.sh
+
+SSH_ASKPASS=/tmp/.ap107.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 setsid -w \
+  ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no \
+      -o ConnectTimeout=15 -p 2222 \
+      'liujian#root#27463683-bc93-4c7d-809d-b5a86945a2d0@10.10.50.20' \
+      'hostname; id -un'
+
+rm -f /tmp/.ap107.sh   # wipe the password helper afterwards
+```
+
+`scp` through the bastion uses uppercase `-P 2222`. A local `~/.ssh/config` alias
+`oemp107bastion` holds the same host/port/user (password still supplied by askpass).
+Do NOT use `remote-server-management/scripts/pexpect-ssh.py` for this form — it has
+no `-p` and builds `user@host` verbatim, losing port 2222 and the `#` username.
+
+**Passwordless alternative:** the shared fleet key `~/.ssh/id_ed25519_vscode` is
+*not* yet in 107 root's `authorized_keys`. Append it through a bastion session
+(same recipe as 104) if passwordless root is wanted; until then, use the bastion.
+
+**Also note:** `liujian@10.10.68.107` is already passwordless (that key is in
+liujian's `authorized_keys`) **and** `liujian` HAS sudo there (verified 2026-12-12:
+`sudo id -un` → `root`, password `985202Qs~`). So most privileged work needs no
+bastion at all — the bastion is for a true root login shell / root-owned keys.
 
 ## ⚠ ACCESS RESTORED (2026-09-04) — direct from WSL, no jump host needed
 
@@ -40,22 +86,46 @@ Verified live 2026-09-04: oemp107 up, 8× RTX 6000D, nvidia-smi query + compute-
 pattern: `echo <b64> | base64 -d | sudo -S cmd` — avoids bash history `!` expansion).
 Jump-host route below still works as fallback.
 
+## Current state (2026-12-12)
+
+- 8× RTX 6000D, driver 615.71.09 — **all GPUs idle** (0 MiB used, 0% util).
+- `docker ps` empty; Docker 29.7.2 with root dir `/home/docker` on the 7T `vg0-datalv`.
+- `/` 877G (5% used), `/home` 7.0T (1.3T used, 19%).
+- `/modelzoo` and `/userdata` NFS mounts exist but listed empty — no models staged locally.
+- 128 CPU threads, 1007 GB RAM, load ~0.2.
+- 192.168.100.107/24 on `ens35np0`; 10.10.68.107/23 on `bond0`.
+
 ## Prerequisites
 
 - **Jump host (fallback)**: `10.10.68.96` (key auth or password `!QAZ2wsx`). Has `sshpass` 1.09.
-- **Credentials (primary, 2026-09-04)**: `liujian` / `985202Qs~` — direct SSH from WSL.
-  Old `jianliu` account was DELETED from the box (verified 0904: no such user, home
-dir removed) — password auth did not "break", the account is gone. No local sudo
-account remains accessible to us.
-- **Network**: Management NIC `enx9c69d373a98b` at `10.10.68.107/24`, default gw `10.10.69.254`. Cluster NIC is `bond0` (ens21f0np0 + ens21f1np1, 802.3ad LACP, 25Gbps each) at `10.10.68.107/23`.
+- **Credentials (primary)**: `liujian` (domain account, uid 178201608) — **passwordless from WSL**
+  via `ssh oemp107` (`~/.ssh/id_ed25519_vscode` is in `liujian`'s `authorized_keys`);
+  password fallback `985202Qs~`. `liujian` **has sudo** (password `985202Qs~`), so
+  `sudo docker` / package work needs no bastion.
+- **Root login shell**: bastion only — see "Root access via bastion" above.
+- **Network**: `ens35np0` 192.168.100.107/24 (RDMA NIC), cluster `bond0` 10.10.68.107/23 (2×25G LACP), default gw `10.10.69.254`. The old mgmt NIC `enx9c69d373a98b` is gone (verified 2026-12-12).
 
 ## How to Run
 
-Invoke through the `terminal` tool via the jump host:
+**Direct from WSL, passwordless (default):**
+
+```bash
+ssh oemp107 'hostname; nvidia-smi -L | wc -l'          # -> oemp107 / 8
+ssh oemp107 'echo 985202Qs~ | sudo -S -p "" docker ps' # sudo via liujian
+```
+
+**As root (bastion):**
+
+```bash
+SSH_ASKPASS=/tmp/.ap107.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 setsid -w \
+  ssh oemp107bastion 'hostname; id -un'                # -> oemp107 / root
+```
+
+**Legacy jump-host route** (68.96 has `sshpass`; only if direct access breaks):
 
 ```bash
 ssh -o StrictHostKeyChecking=no jianliu@10.10.68.96 \
-  "sshpass -p '!QAZ2wsx' ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o ConnectTimeout=10 jianliu@10.10.68.107 'command'"
+  "sshpass -p '!QAZ2wsx' ssh -o StrictHostKeyChecking=no jianliu@10.10.68.107 'command'"
 ```
 
 ## Quick Reference
@@ -63,20 +133,20 @@ ssh -o StrictHostKeyChecking=no jianliu@10.10.68.96 \
 | Item | Value |
 |------|-------|
 | Hostname | `oemp107` |
-| OS | Ubuntu 22.04.5 LTS (kernel 5.15.0-119-generic) |
+| OS | Ubuntu 22.04.5 LTS (kernel **5.15.0-191-generic**, observed 2026-12-12) |
 | GPU | 8× NVIDIA RTX 6000D (Blackwell GB202, CC 12.0 / sm_120), PCI `10de:2bb9`, each 85,651 MiB VRAM |
-| Driver | **INSTALLED**: NVIDIA 610.43.02, CUDA UMD 13.3, `/dev/nvidia0-7` present |
+| Driver | **INSTALLED**: NVIDIA **615.71.09** (observed 2026-12-12; was 610.43.02), CUDA UMD 13.3, `/dev/nvidia0-7` present |
 | RAM | 1 TiB (128 CPU threads, 2× Xeon Gold 6530, 32c/socket) |
-| Root disk | 98G (LVM), 78G free |
+| Root disk | LVM `ubuntu--vg-ubuntu--lv` **877G, 38G used (5%)** as of 2026-12-12 |
 | NVMe | 2× 3.5T → LVM VG `vg0-datalv` **mounted at `/home`** (7.0T, ~6.6T free) |
-| Storage | `/modelzoo` = NFS `10.10.68.71:/data` (14T, ~8.6T free) — world-writable |
+| Storage | `/modelzoo` = NFS `10.10.68.79:/modelzoo` (RDMA v4.2, nconnect=8); `/userdata` = NFS `10.10.68.71:/data`. Both were **empty** on 2026-12-12 |
 | RDMA | Mellanox ConnectX-7 (MT4129, `mlx5_0`, port → `ens35np0`, fw 28.43.8016) — **verified 400Gb/s Ethernet link** (ibstat Rate: 400, 2026-09-11); + 2× ConnectX-4 Lx 25GbE (mlx5_bond_0 → bond0); OFED + knem + kernel-mft-dkms installed |
 | Net mgmt | `10.10.68.107/24`, gw `10.10.69.254` |
 | Net cluster | `10.10.68.107/23` on bond0 (802.3ad LACP 2×25G) |
-| Docker | **INSTALLED** (Server 29.7.2 / API 1.55), root dir `/home/docker` (on vg0-datalv), overlay2. `jianliu` in `docker` group — **no sudo needed** for docker. **nvidia-container-toolkit 1.20.0 installed** — `--gpus all` works |
+| Docker | **INSTALLED** (Server 29.7.2), root dir `/home/docker` (on vg0-datalv), overlay2. **`liujian` is NOT in the docker group any more** (verified 2026-12-12: `docker ps` → permission denied on `/var/run/docker.sock`) — use `sudo docker ...`. nvidia-container-toolkit 1.20.0 installed — `--gpus all` works |
 | nvidia-smi | **WORKS** (driver installed) — use `nvidia-smi --query-gpu=name,memory.total --format=csv,noheader` |
 | Sudo | `liujian` **HAS sudo since 2026-09-04** (added to sudo group via `qs`; verified `sudo whoami` = root, password `985202Qs~`). `qs` (local uid 1000, sudo+docker) still logs in with OLD password `!QAZ2wsx` |
-| Users | `jianliu` **DELETED** (verified 2026-09-04: `id: no such user`, /home/jianliu gone — that's why password auth "broke" 0903); NEW login `liujian` (domain account, password-auth only); `qs` (uid 1002) |
+| Users | `jianliu` **DELETED** (verified 2026-09-04: `id: no such user`, /home/jianliu gone — that's why password auth "broke" 0903); NEW login `liujian` (domain account, uid 178201608, **now key auth from WSL**); only local account is `qs` (uid 1000/1002, sudo+docker, OLD password `!QAZ2wsx`) |
 
 ## Procedure
 
@@ -189,11 +259,11 @@ Independent GitLab instance reachable from 107 (and other cluster nodes). **SSH 
 - **Conda crash pollutes every SSH command** — The login shell on 107 runs broken conda init that dumps a giant error report. Always wrap remote data-piping commands in `bash --noprofile --norc -c '...'`. Never `sudo -S docker load` in a pipe (password prompt corrupts the stream).
 - **`!` in password** — Always single-quote `'!QAZ2wsx'` in `sshpass -p` and when piping to `sudo -S`. Never double quotes (bash history expansion).
 - **`/data/` not present** — Storage is the NFS `/modelzoo` (10.10.68.71). No local `/data/` structure.
-- **Two NICs, two subnets** — mgmt `10.10.68.107`, cluster `10.10.68.107`. NFS/RDMA traffic goes over bond0 (10.10.68.x). Default route via 10.10.69.254.
+- **NICs (2026-12-12)** — `ens35np0` 192.168.100.107/24 (RDMA), `bond0` 10.10.68.107/23 (2×25G LACP). The old mgmt NIC `enx9c69d373a98b` no longer exists. Default route via 10.10.69.254.
 - **NVMe is LVM `vg0-datalv` mounted at `/home`** (7TB) — docker root lives there. Don't touch the LVM without intent.
 - **RTX 6000D is Blackwell GB202** (CC 12.0 / sm_120), NOT Ada (like 103). Driver/NCCL/Triton requirements differ (sm_120 support needed).
-- **Users**: `jianliu` (uid 1001, in sudo+docker groups), `qs` (uid 1002), + uid 1003/1004 (model owners). `/modelzoo` is world-writable (drwxrwxrwx).
-- **driver stack** NVIDIA 610.43.02 + CUDA UMD 13.3; `/dev/nvidia0-7` present. nvidia-smi works normally.
+- **Users (2026-12-12)**: domain `liujian` uid 178201608, groups `domain users, sudo, nas-user, nas-lead, jira_sh_warpdriveai, warpdrive_soft` — **NOT in `docker`**, so docker needs `sudo docker`. Only local account is `qs` (uid 1000). Many human home dirs exist under `/home` (xiaqing, luojie, panyirong, ...).
+- **driver stack** NVIDIA **615.71.09** + CUDA UMD 13.3 (upgraded from 610.43.02 as of 2026-12-12); `/dev/nvidia0-7` present. nvidia-smi works normally.
 
 ## PD Disaggregation (2026-09-01)
 
@@ -212,11 +282,19 @@ Key facts:
 
 ## Verification
 
-Confirm reachability:
-
 ```bash
-ssh -o StrictHostKeyChecking=no jianliu@10.10.68.96 \
-  "sshpass -p '!QAZ2wsx' ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o ConnectTimeout=10 jianliu@10.10.68.107 'hostname'"
+# as liujian (passwordless)
+ssh -o BatchMode=yes oemp107 'hostname; nvidia-smi -L | wc -l'     # -> oemp107 / 8
+
+# as root (bastion)
+cat > /tmp/.ap107.sh <<'EOF'
+#!/bin/bash
+echo '985202Qs~'
+EOF
+chmod 700 /tmp/.ap107.sh
+SSH_ASKPASS=/tmp/.ap107.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0 setsid -w \
+  ssh oemp107bastion 'hostname; id -un'                            # -> oemp107 / root
+rm -f /tmp/.ap107.sh
 ```
 
 Expected output: `oemp107`
