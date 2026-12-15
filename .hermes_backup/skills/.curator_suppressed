@@ -3,6 +3,7 @@ architecture-diagram
 arxiv
 ascii-video
 baoyu-infographic
+blocked-page-recovery
 box
 claude-design
 codebase-inspection
@@ -19,12 +20,14 @@ google-workspace
 grounded-citations
 himalaya
 humanizer
+inspecting-hermes-desktop-dom
 kanban-orchestrator
 kanban-worker
 llm-wiki
 manim-video
 maps
 meeting-action-items
+notion
 obsidian
 p5js
 pdf
