@@ -1,5 +1,5 @@
 {
-  "backup_timestamp": "2026-12-25T09:03:20.920875",
+  "backup_timestamp": "2026-12-26T09:03:05.093415",
   "source_hermes": "/home/jianliu/.hermes",
   "backup_target": "/home/jianliu/work/hermes-agent/.hermes_backup",
   "includes": [
@@ -25,11 +25,11 @@
       },
       {
         "name": "state.db.gz",
-        "size_bytes": 157199932
+        "size_bytes": 157155569
       },
       {
         "name": "verification_evidence.db",
-        "size_bytes": 114688
+        "size_bytes": 118784
       },
       {
         "name": "whatsapp_dongchedi.db",
