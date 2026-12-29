@@ -1,9 +1,9 @@
 {
-  "last_report_path": "/home/jianliu/.hermes/logs/curator/20261221-090717",
-  "last_run_at": "2026-12-21T09:07:17.847610+00:00",
-  "last_run_duration_seconds": 1.137347,
+  "last_report_path": "/home/jianliu/.hermes/logs/curator/20261228-092714",
+  "last_run_at": "2026-12-28T09:27:14.462428+00:00",
+  "last_run_duration_seconds": 1.302933,
   "last_run_summary": "auto: no changes; llm: skipped (consolidation off)",
   "last_run_summary_shown_at": null,
   "paused": false,
-  "run_count": 24
+  "run_count": 25
 }
