@@ -1,5 +1,5 @@
 {
-  "backup_timestamp": "2026-12-29T09:02:26.841096",
+  "backup_timestamp": "2026-12-30T09:03:15.845021",
   "source_hermes": "/home/jianliu/.hermes",
   "backup_target": "/home/jianliu/work/hermes-agent/.hermes_backup",
   "includes": [
@@ -13,7 +13,7 @@
     "skills_count": 843,
     "cron_jobs": 7,
     "cron_enabled": 6,
-    "cron_output_files": 321,
+    "cron_output_files": 322,
     "databases": [
       {
         "name": "dongchedi_l90.db",
@@ -25,11 +25,11 @@
       },
       {
         "name": "state.db.gz",
-        "size_bytes": 160261122
+        "size_bytes": 161251280
       },
       {
         "name": "verification_evidence.db",
-        "size_bytes": 118784
+        "size_bytes": 122880
       },
       {
         "name": "whatsapp_dongchedi.db",
@@ -39,6 +39,7 @@
         "name": "whatsapp_state.db",
         "size_bytes": 131072
       }
-    ]
+    ],
+    "total_files": 1182
   }
 }

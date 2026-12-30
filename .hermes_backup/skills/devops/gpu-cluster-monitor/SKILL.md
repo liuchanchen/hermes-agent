@@ -470,3 +470,30 @@ Verified on WSL (`127.0.0.1:8787`) and 68.88 (`10.10.68.88:8787`).
 `GET /api/health` should report `status: live`, `gpus: 8`, and a null error
 for `10.10.68.104`. Two successive reads of `GET /api/snapshot` with different
 node timestamps confirm polling is advancing.
+
+### 68.102 (added 2026-12-29)
+
+**10.10.68.102** (`oem102`) has 8× RTX 5090, running ComfyUI workloads
+(`engine/comfyui-h3-*` pods). Home is `/home/ad/liujian` (domain account), which had
+no `.ssh` dir; installed BOTH the WSL key (`~/.ssh/id_rsa.pub`) and 88's key into
+`/home/ad/liujian/.ssh/authorized_keys` via password auth, and added the host key to
+`known_hosts` on WSL and 88 (`ssh-keyscan 10.10.68.102`). Both YAMLs use
+`collector: nvidia`, `auth: key`, `user: liujian`, `interval_s: 4`. Verified live on
+WSL (`127.0.0.1:8787`) and 68.88 (`10.10.68.88:8787`): `status: live`, `gpus: 8`.
+
+## Drag-to-reorder server node cards (2026-12-29)
+
+Frontend feature (`frontend/app.js` + `style.css`): each **server node card**
+(`.card`, `data-host`) is `draggable="true"` — drag the card anywhere (not just the
+header) and drop it before/after another card to reorder the grid. GPU rows inside a
+card are NOT draggable (the first cut made `.grow` draggable; user explicitly wanted
+server nodes, so that was removed).
+- Order persists in `localStorage` `gm.cardOrder.v1` ([host…]); unknown/new hosts sort
+  after known ones. Legacy `gm.gpuOrder.v1` is ignored (harmless if still present).
+- Drop marker classes `card.drop-before` / `card.drop-after`; `.card.dragging` dims
+  the source. The trailing click after a drag is swallowed via `suppressClickUntil`
+  (300ms) so the detail drawer doesn't open; live re-renders are paused while
+  `dragState` is active (`render()` returns early).
+- Verified with headless Chrome CDP real mouse drag on WSL (`127.0.0.1:8787`) and
+  68.88 (`10.10.68.88:8787`): order changes, persists across reload, drawer stays
+  closed after drag, click still opens it. Static frontend — no backend restart needed.
